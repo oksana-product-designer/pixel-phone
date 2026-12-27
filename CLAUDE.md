@@ -1,0 +1,89 @@
+# Pixel clock
+
+Desk clock on an old phone: a static page plus one Netlify function. Read `PRD.md` for behaviour and `design.md` for visuals before changing either. They separate the owner's decisions from defaults; ask before changing a decision.
+
+## Working with the owner
+
+- The owner is a senior product designer. Explain code changes in plain words.
+- Reply in the language the owner writes in, briefly, without em dashes.
+- Interface copy is Ukrainian.
+
+## Hard rules
+
+1. Never show or imply "no alert" when alert data is missing, old or failed.
+2. Never publish `demo/`. Its test alert looks real.
+3. Secrets live only in Netlify environment variables. Never in code, the repository or chat.
+4. The page and `/api/state` are public for now, calendar included (owner's decision, 27 December 2026). Send the clock only what it displays: title, start and reminders. Never attendees, descriptions, locations or meeting links.
+5. Code in `public/` must run on Firefox 68 (Android 4.1): no `?.`, `??`, container queries, `aspect-ratio`, `dvh`, or libraries.
+6. One typeface. Red and yellow are for alerts only.
+
+## Structure
+
+- `public/index.html`, `font.js`, `clock.js`: the page, the glyphs, the logic and drawing
+- `netlify/functions/state.mts`: `GET /api/state`, the only endpoint the clock calls
+- `netlify/lib/`: one file per data source. Only `weather.mts` exists
+- `test/`: Node tests
+- `demo/index.html`: prototype with buttons for every state. Open it directly in a browser
+
+## Commands
+
+- `npm test` (Node 22.18 or newer)
+- `npx netlify dev` runs the page with the function
+
+## Data contract: `GET /api/state`
+
+Times are epoch milliseconds. `null` means the source is not connected, and its slide is hidden.
+
+```
+now, offset   server time, Kyiv offset in minutes (the phone's clock is not trusted)
+weather       {temp, icon: clear|moon|cloud|fog|rain|snow|storm, text}   connected
+alert         {level: none|yellow|red}                                   not connected
+light         {change: off|on, at}                                       not connected
+event         {title, start, reminders: [ms]}                            not connected
+limits        {five, week, reset}   remaining percent, 5-hour reset      not connected
+```
+
+## Fix before connecting alerts
+
+`clock.js` breaks hard rule 1 in three cases. They cannot occur while `alert` is always `null`.
+
+1. **False all-clear.** If `alert` changes from `red` or `yellow` to `null`, the clock shows ВІДБІЙ. Reproduced by running `take()` with both values. Only an explicit `level: "none"` may end an alert.
+2. **Old data looks fresh.** `offline()` measures time since the last successful `/api/state` response, not the age of the alert data. Add the time of the last successful check to `alert`, and compare against that.
+3. **Failed first load.** Before the first response, `alert` is unknown but the clock looks normal. Show НЕМАЄ ЗВ'ЯЗКУ until alert data arrives.
+
+Suggested contract: `alert: {level, checkedAt}`, with `level: "unknown"` when the source fails. Keep `null` for "not connected" only. Keep this apart from an active alert whose level is not given: that one counts as red. Write tests for all three cases first.
+
+## Data sources
+
+Details below come from earlier research in the chat. Check current documentation before building.
+
+- **Weather**: Open-Meteo, no key. Cached for 10 minutes. Coordinates for Vynnyky are constants in `weather.mts`.
+- **Alerts**: alerts.in.ua API, token in `ALERTS_TOKEN`. Take the highest level among Lviv urban hromada, Lviv Raion and Lviv Oblast (Vynnyky belongs to all three). The clock polls every 30 s once alerts are connected; check the limits of both the API and the Netlify plan.
+- **Power**: Lvivoblenergo schedule for group 5.1 (Vynnyky, Lviv Oblast). Source not chosen; expect it to be the least stable.
+- **iCloud calendar**: CalDAV with an app-specific password.
+- **Work calendar**: Google Calendar API, read-only. The owner confirmed the employer allows it, with full titles. An administrator setting may still block the connection.
+- **Claude limits**: a Claude Code statusline script on the owner's computer sends the `five_hour` and `seven_day` usage to a protected endpoint. It updates only while Claude Code is in use. Do not use the undocumented login-token method.
+
+Keep location and outage group in one settings file, so that a move needs one edit.
+
+## Built differently from the PRD
+
+Described in `PRD.md` but missing from the code:
+
+- power slide for the whole outage (decided). `lightSoon()` currently hides it until one hour before power returns. Show the slide whenever `light.change` is `on`, and keep the one-hour rule for notifications
+- grey limits when data is older than an hour
+- skipping all-day and declined events
+- hiding events later than noon tomorrow
+
+## Deployment
+
+- Repository: https://github.com/oksana-product-designer/pixel-phone, to be connected to the Netlify site. Never write the site address in this repository: the owner does not want to share it. The repository is public (owner's decision): never commit keys, passwords, calendar data or real event titles.
+- The live address is public, approved by the owner on 27 December 2026. Preview deploys still require Netlify login.
+
+## Before calling a change done
+
+1. `npm test` passes.
+2. The changed screen was checked in a browser at 960 x 540, with the alert frame on and in night mode.
+3. Changes to alert logic cover: start, level change, end, source failure and lost connection.
+4. If behaviour or visuals changed, `PRD.md` or `design.md` was updated in the same commit.
+5. Anything not tested on the Sony phone is reported as not tested there.

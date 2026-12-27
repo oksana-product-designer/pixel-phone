@@ -1,0 +1,152 @@
+// The clock. It must run on Firefox 68 (Android 4.1): no ?. or ??, no container queries, no aspect-ratio.
+'use strict';
+const W = 48, H = 27, Z = 20;                       // grid, and canvas pixels per cell (960 x 540)
+const HOLD = { clock: 20, weather: 10, light: 10, event: 10, limits: 10 };   // seconds per slide
+const LEVEL = { alert: 4, clear: 3, light: 2, event: 1 };                     // notification priority
+const SHOW = { alert: 30, clear: 15, light: 15, event: 15 };                  // seconds per notification
+const NIGHT = [23, 7];                              // from, to: dimmed, only the clock and alerts
+const STALE = 120;                                  // seconds without alert data before "no connection"
+const C = { white: '#fff6e8', dim: '#a9a3b5', blue: '#5fa8ff', ice: '#9fe0ff', lamp: '#c39bff', low: '#ff7a45', gray: '#8d8896', blk: '#120b05',
+  yel: '#ffc800', red: '#f01818', alarm: '#c4000c', grn: '#0f7a38', violet: '#5b2fa8', navy: '#123f94', sun: '#ffd98a' };
+const DAY = ['НД', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'], MON = ['СІЧ', 'ЛЮТ', 'БЕР', 'КВІ', 'ТРА', 'ЧЕР', 'ЛИП', 'СЕР', 'ВЕР', 'ЖОВ', 'ЛИС', 'ГРУ'];
+
+const cv = document.getElementById('led'), g = cv.getContext('2d');
+let data = {}, shift = 0, offset = -new Date().getTimezoneOffset(), got = 0;
+let queue = [], cur = 'clock', left = HOLD.clock, st = 0, T = 0, fb = [], ground = null, solo = null, last = '';
+
+// ---- Time: server clock and Kyiv offset, so a phone with a wrong clock or old time zones still shows the right time
+const stamp = () => Date.now() + shift;
+const local = ms => new Date(ms + offset * 60e3);
+const two = n => String(n).padStart(2, '0'), hm = d => two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+const isNight = () => { const h = local(stamp()).getUTCHours(); return h >= NIGHT[0] || h < NIGHT[1]; };
+const level = () => data.alert ? data.alert.level : 'none';            // none | yellow | red
+const offline = () => !!data.alert && (performance.now() - got) / 1e3 > STALE;
+
+// ---- Drawing
+const px = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = c; };
+const up = s => s.toUpperCase().replace(/[’ʼ`]/g, "'").replace(/[–—]/g, '-');
+const tw = (s, k) => [...s].reduce((a, c) => a + (GW[c] ? (GW[c] + 1) * k : 0), -k);
+function txt(s, x, y, c, k) {
+  for (const ch of s) {
+    const w = GW[ch], m = F[ch]; if (!w) continue;
+    if (m) for (let r = 0; r < 7 * k; r++) for (let b = 0; b < w * k; b++) if (m[r / k | 0] >> (w - 1 - (b / k | 0)) & 1 && x + b > 1 && x + b < 46) px(x + b, y + r, c);
+    x += (w + 1) * k;
+  }
+}
+const mid = (s, y, c, k) => txt(s, Math.round((W - tw(s, k)) / 2), y, c, k);
+const high = (s, c) => mid(s, 2, c, 2);
+function low(s, c) {                                 // bottom line; long text scrolls
+  s = up(s); const w = tw(s, 1); if (w <= 44) return mid(s, 18, c, 1);
+  const L = w + 14, o = Math.floor(Math.max(0, st - 1.2) * 14) % L; txt(s, 2 - o, 18, c, 1); txt(s, 2 - o + L, 18, c, 1);
+}
+const pic = (rows, x, y, c) => rows.forEach((r, j) => [...r].forEach((b, i) => { if (b === '#') px(x + i, y + j, c); }));
+const CLOUD = ['....####....', '..########..', '.##########.', '############', '############', '.##########.'];
+const SUN = ['.....##.....', '.#........#.', '....####....', '...######...', '...######...', '#..######..#', '#..######..#', '...######...', '...######...', '....####....', '.#........#.', '.....##.....'];
+const MOON = ['...####.', '..###...', '.###....', '.###....', '.###....', '.####...', '..######', '...####.'];
+function icon(k) {
+  if (k === 'clear') return pic(SUN, 3, 3, C.sun);
+  if (k === 'moon') return pic(MOON, 5, 4, C.dim);
+  if (k === 'fog') { for (const y of [4, 7, 10, 13]) for (let x = 0; x < 12; x++) if ((x + y) % 7) px(3 + x, y, C.dim); return; }
+  pic(CLOUD, 3, 3, C.dim);
+  const f = k === 'snow' ? 3 : 8;
+  if (k !== 'cloud') for (let i = 0; i < 4; i++) { const y = 10 + (Math.floor(T * f) + i * 2) % 6; px(4 + i * 3, y, C.ice); if (k !== 'snow' && y > 10) px(4 + i * 3, y - 1, C.ice); }
+}
+const lightText = () => data.light.change === 'off' ? 'ВИМКНУТЬ' : 'УВІМКНУТЬ';
+
+const SLIDE = {
+  clock() { const d = local(stamp()); high(hm(d), C.white); if (offline()) low("НЕМАЄ ЗВ'ЯЗКУ", C.gray); else low(DAY[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()], C.dim); },
+  weather() { const w = data.weather, t = w.temp + '°', n = tw(t, 2); if (n <= 28) icon(w.icon); txt(t, 45 - n, 2, C.white, 2); low(w.text, C.ice); },
+  light() { high(hm(local(data.light.at)), C.lamp); low(lightText(), C.white); },
+  event() { high(hm(local(data.event.start)), C.blue); low(data.event.title || 'Без назви', C.white); },
+  limits() {
+    const a = data.limits.five, b = data.limits.week, c = v => v <= 20 ? C.low : C.white;
+    if (!a && st % 6 >= 3 && data.limits.reset) high(hm(local(data.limits.reset)), C.low);
+    else { const t = a === 100 ? '100' : a + '%'; txt('5Г', 3, 9, C.dim, 1); txt(t, 45 - tw(t, 2), 2, c(a), 2); }
+    txt('7Д', 3, 18, C.dim, 1); txt(b + '%', 45 - tw(b + '%', 1), 18, c(b), 1);
+  }
+};
+const NOTE = {
+  alert() { const y = level() === 'yellow'; ground = y ? C.yel : C.alarm; solo = ['ТРИВОГА', y ? C.blk : C.white]; },
+  clear() { ground = C.grn; solo = ['ВІДБІЙ', C.white]; },
+  light() { ground = C.violet; high(hm(local(data.light.at)), C.white); low(lightText(), C.white); },
+  event(n) { ground = C.navy; const m = String(Math.max(0, Math.round((data.event.start - stamp()) / 60e3))); const x = Math.round((W - tw(m, 2) - 5 - tw('ХВ', 2)) / 2); m.length < 3 ? (txt(m, x, 2, C.white, 2), txt('ХВ', x + tw(m, 2) + 5, 2, C.white, 2)) : high(hm(local(data.event.start)), C.white); low(data.event.title || 'Без назви', C.white); }
+};
+function frame() {
+  const n = queue[0] && queue[0].k; if (n === 'alert' || n === 'clear') return;
+  const off = offline(), l = level(), c = off ? C.gray : l === 'yellow' ? C.yel : l === 'red' ? C.red : null; if (!c) return;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const e = Math.min(x, y, W - 1 - x, H - 1 - y);
+    if (e === 0) px(x, y, !off || (x + y) % 4 < 2 ? c : null); else if (e === 1) px(x, y, null);
+  }
+}
+function word(s, c) {                                // a word alone: the same letters, pixels 1.3 times larger
+  const u = Z * 1.3, d = u / 10, y = Math.round((cv.height - 7 * u) / 2); let x = Math.round((cv.width - tw(s, 1) * u) / 2); g.fillStyle = c;
+  for (const ch of s) { const w = GW[ch]; F[ch].forEach((m, r) => { for (let b = 0; b < w; b++) if (m >> (w - 1 - b) & 1) g.fillRect(x + b * u + d / 2, y + r * u + d / 2, u - d, u - d); }); x += (w + 1) * u; }
+}
+function draw() {
+  fb = Array(W * H).fill(null); ground = solo = null;
+  if (queue[0]) NOTE[queue[0].k](); else SLIDE[cur]();
+  frame();
+  const dark = isNight() && !(queue[0] && LEVEL[queue[0].k] >= 3), framed = level() !== 'none' || offline();
+  const key = fb.join() + ground + solo + dark + framed; if (key === last) return; last = key;
+  g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); if (dark) g.globalAlpha = .35;
+  if (ground) { const e = framed && !solo ? 2 * Z : 0; g.fillStyle = ground; g.fillRect(e, e, cv.width - 2 * e, cv.height - 2 * e); }
+  if (solo) word(solo[0], solo[1]);
+  fb.forEach((c, i) => { if (c) { g.fillStyle = c; g.fillRect(i % W * Z + 1, (i / W | 0) * Z + 1, Z - 2, Z - 2); } });
+}
+
+// ---- What is shown
+const lightSoon = () => !!data.light && data.light.at > stamp() && data.light.at - stamp() <= 3600e3;
+const eventNext = () => !!data.event && data.event.start > stamp();
+function slides() {
+  const s = ['clock']; if (offline() || isNight()) return s;
+  if (data.weather) s.push('weather'); if (lightSoon()) s.push('light'); if (eventNext()) s.push('event'); if (data.limits) s.push('limits');
+  return s;
+}
+const drop = k => { queue = queue.filter(n => n.k !== k); };
+function notify(k) {
+  if (LEVEL[k] < 3 && (isNight() || offline())) return;
+  drop(k); if (queue[0] && LEVEL[queue[0].k] < LEVEL[k]) queue[0].t = SHOW[queue[0].k];
+  queue.push({ k, t: SHOW[k] }); queue.sort((a, b) => LEVEL[b.k] - LEVEL[a.k]); st = 0;
+}
+const go = k => { cur = k; left = HOLD[k]; st = 0; };
+function next(d) { const s = slides(); go(s[(s.indexOf(cur) + d + s.length) % s.length]); }
+
+const told = {};                                     // reminders already shown
+function once(id, k) { if (!told[id]) { told[id] = 1; notify(k); } }
+function due() {
+  if (lightSoon()) once('light' + data.light.change + data.light.at, 'light'); else drop('light');
+  if (!eventNext()) return drop('event');
+  (data.event.reminders || []).forEach(t => { if (stamp() >= t && stamp() - t < 5 * 60e3) once('event' + data.event.start + t, 'event'); });
+}
+function take(d) {
+  const before = level(); shift = d.now - Date.now(); offset = d.offset; data = d; got = performance.now();
+  const after = level();
+  if (after !== before) { if (after === 'none') { drop('alert'); notify('clear'); } else { drop('clear'); notify('alert'); } }
+}
+function load() {
+  const again = () => setTimeout(load, data.alert ? 30e3 : got ? 300e3 : 15e3);
+  fetch('/api/state', { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(take).catch(() => {}).then(again);
+}
+
+let was = performance.now();
+function tick() {
+  const n = performance.now(), dt = Math.min(1, (n - was) / 1e3); was = n; T += dt; st += dt; due();
+  if (queue[0]) { queue[0].t -= dt; if (queue[0].t <= 0) { queue.shift(); st = 0; } } else if ((left -= dt) <= 0) next(1);
+  if (slides().indexOf(cur) < 0) go('clock');
+  draw();
+}
+
+// ---- Touch: tap closes a notification (or opens full screen), swipe changes the slide
+let p0 = null, lock = null;
+function wake() { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }, () => {}); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; });
+document.addEventListener('pointerup', e => {
+  if (!p0) return; const x = e.clientX - p0[0], y = e.clientY - p0[1], m = Math.abs(x) > Math.abs(y) ? x : y; p0 = null;
+  if (Math.abs(m) > 40) { if (!queue[0]) next(m < 0 ? 1 : -1); return; }
+  if (queue[0]) { queue.shift(); st = 0; return; }
+  wake(); const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) { const f = el.requestFullscreen(); if (f) f.then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }, () => {}); }
+});
+wake(); load(); setInterval(tick, 66); tick();

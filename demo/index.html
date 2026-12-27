@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Піксельний годинник</title>
+<meta name="claude:search" content="Interactive prototype of a minimal pixel desk clock for a phone, in Ukrainian. Large square pixels on black, 48 by 27, show clock, weather, power outage, calendar and Claude usage limit slides, plus air-raid alert at yellow and red levels, all-clear and reminder notifications from test data. Buttons switch states and a full-screen mode turns a phone into the clock.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Unbounded:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b2033;--ink:#f6f1f8;--soft:#cdbfd4;--key:#43334e;--on:#f6f1f8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:24px 16px 48px}
+h1{font:600 clamp(24px,5vw,36px)/1.1 Unbounded,Rubik,sans-serif;margin:0 0 6px}
+p{margin:0;color:var(--soft)}
+button,input{font:500 16px Rubik,system-ui,sans-serif;min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:var(--key);color:var(--ink)}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--on);color:var(--bg)}
+:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Піксельний годинник</h1><p>Час справжній. Погода, світло, події, ліміти й тривога тестові.</p>
+<style>
+#dev{margin:22px 0 14px;background:#000;border-radius:20px;padding:clamp(8px,2vw,18px);box-shadow:0 22px 40px #120b17}
+#led{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+#rot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:44px}
+body.full{background:#000;overflow:hidden}
+body.full main>:not(#dev){display:none}
+body.full #dev{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;padding:0;border-radius:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+body.full #led{width:100vw;max-width:177.78vh}
+@media(orientation:portrait){body.full #dev{left:50%;top:50%;right:auto;bottom:auto;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}body.full #led{width:100vh;max-width:177.78vw}}
+</style>
+<div id="dev"><canvas id="led" role="img" aria-label="Екран годинника"></canvas></div>
+<div id="rot" aria-label="Слайди в ротації"></div>
+<p id="now" aria-live="polite" style="margin:8px 0 26px"></p>
+<style>
+#ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:26px 32px}
+h2{font-size:18px;font-weight:600;margin:0 0 10px}.r{display:flex;flex-wrap:wrap;gap:8px}
+label{display:block;margin:0 0 6px;color:var(--soft)}#title{width:100%;margin-bottom:8px}
+#go{background:#ffd34d;color:#2b2033}
+</style>
+<div id="ctl">
+<section><h2>Тривога</h2><div class="r"><button id="ay">Жовтий рівень</button><button id="ar">Червоний рівень</button><button id="a0">Відбій</button></div></section>
+<section><h2>Світло</h2><div class="r"><button id="l0">Без змін</button><button id="l1">Вимкнуть за годину</button><button id="l2">Увімкнуть за годину</button></div></section>
+<section><h2>Календар</h2><label for="title">Назва події</label><input id="title" maxlength="60" value="Дзвінок з командою"><div class="r"><button id="e1">Нагадати за 15 хв</button><button id="e0">Є подія</button></div></section>
+<section><h2>Залишок лімітів Claude</h2><div class="r"><button id="c0">Багато</button><button id="c1">Мало</button><button id="c2">Вичерпано</button></div></section>
+<section><h2>Режими</h2><div class="r"><button id="night">Ніч</button><button id="net">Немає зв'язку</button><button id="fast">Швидше в 5 разів</button></div></section>
+<section><h2>На телефоні</h2><div class="r"><button id="go">На весь екран</button></div><p style="margin-top:8px">Вихід: подвійне торкання. Одне торкання закриває сповіщення, свайп гортає слайди.</p></section>
+</div></main>
+<script>{
+const $=i=>document.getElementById(i),W=48,H=27,cv=$('led'),g=cv.getContext('2d');
+// One typeface, 7 rows high, each row a bit mask. The big line is the same glyph with every pixel doubled.
+const F={},GW={};
+`А 4 15 9 9 15 9 9 9|Б 4 15 8 8 15 9 9 15|В 4 14 9 9 14 9 9 14|Г 4 15 8 8 8 8 8 8|Ґ 4 1 15 8 8 8 8 8|Д 5 14 10 10 10 10 31 17|Е 4 15 8 8 14 8 8 15|Є 4 7 8 8 14 8 8 7|Ж 5 21 21 21 14 21 21 21|З 4 15 1 1 7 1 1 15|И 4 9 9 11 15 13 9 9|Й 4 6 0 9 11 15 13 9|І 1 1 1 1 1 1 1 1|Ї 3 5 0 2 2 2 2 2|К 4 9 9 10 12 10 9 9|Л 4 7 5 5 5 5 5 13|М 5 17 27 21 21 17 17 17|Н 4 9 9 9 15 9 9 9|О 4 15 9 9 9 9 9 15|П 4 15 9 9 9 9 9 9|Р 4 15 9 9 15 8 8 8|С 4 15 8 8 8 8 8 15|Т 5 31 4 4 4 4 4 4|У 4 9 9 9 15 1 1 15|Ф 5 4 31 21 21 31 4 4|Х 4 9 9 6 6 6 9 9|Ц 5 18 18 18 18 18 31 1|Ч 4 9 9 9 15 1 1 1|Ш 5 21 21 21 21 21 21 31|Щ 6 42 42 42 42 42 63 1|Ь 4 8 8 8 15 9 9 15|Ю 6 47 41 41 57 41 41 47|Я 4 15 9 9 15 5 9 9|Ы 6 33 33 33 57 37 37 57|Э 4 14 1 1 7 1 1 14|D 4 14 9 9 9 9 9 14|F 4 15 8 8 14 8 8 8|G 4 15 8 8 11 9 9 15|J 4 1 1 1 1 1 9 15|L 4 8 8 8 8 8 8 15|N 4 9 9 13 15 11 9 9|Q 4 15 9 9 9 9 11 15|R 4 15 9 9 15 10 9 9|S 4 15 8 8 15 1 1 15|U 4 9 9 9 9 9 9 15|V 4 9 9 9 9 9 6 6|W 5 17 17 17 21 21 21 10|Y 5 17 17 10 4 4 4 4|Z 4 15 1 2 4 8 8 15|0 4 15 9 9 9 9 9 15|1 4 2 6 2 2 2 2 7|2 4 15 1 1 15 8 8 15|3 4 15 1 1 15 1 1 15|4 4 9 9 9 15 1 1 1|5 4 15 8 8 15 1 1 15|6 4 15 8 8 15 9 9 15|7 4 15 1 1 1 1 1 1|8 4 15 9 9 15 9 9 15|9 4 15 9 9 15 1 1 15|: 1 0 0 1 0 1 0 0|. 1 0 0 0 0 0 0 1|, 1 0 0 0 0 0 1 1|! 1 1 1 1 1 1 0 1|' 1 1 1 0 0 0 0 0|- 3 0 0 0 7 0 0 0|+ 3 0 0 2 7 2 0 0|/ 4 1 1 2 2 4 8 8|% 5 25 25 2 4 8 19 19|° 3 7 5 7 0 0 0 0|( 2 1 2 2 2 2 2 1|) 2 2 1 1 1 1 1 2`.split('|').forEach(l=>{const[c,w,...n]=l.split(' ');GW[c]=+w;F[c]=n.map(Number)});
+[...'ABCEHIKMOPTX'].forEach((c,i)=>{const k='АВСЕНІКМОРТХ'[i];F[c]=F[k];GW[c]=GW[k]});GW[' ']=2;F['—']=F['–']=F['-'];GW['—']=GW['–']=3;
+const C={white:'#fff6e8',dim:'#a9a3b5',yel:'#ffc800',lamp:'#c39bff',low:'#ff7a45',blue:'#5fa8ff',red:'#f01818',alarm:'#c4000c',grn:'#0f7a38',ice:'#9fe0ff',gray:'#8d8896',blk:'#120b05'};
+const up=s=>s.toUpperCase().replace(/[’ʼ`]/g,"'").replace(/[–—]/g,'-');
+let fb=[],T=0,ground=null,solo=null;
+const px=(x,y,c)=>{if(x>=0&&x<W&&y>=0&&y<H)fb[y*W+x]=c};
+const tw=(s,k=1)=>[...s].reduce((a,c)=>a+(GW[c]?(GW[c]+1)*k:0),-k);
+function txt(s,x,y,c,k=1){for(const ch of s){const w=GW[ch],m=F[ch];if(!w)continue;
+ if(m)for(let r=0;r<7*k;r++)for(let b=0;b<w*k;b++)if(m[r/k|0]>>(w-1-(b/k|0))&1&&x+b>1&&x+b<46)px(x+b,y+r,c);x+=(w+1)*k}}
+const mid=(s,y,c,k=1)=>txt(s,Math.round((W-tw(s,k))/2),y,c,k),top2=(s,c)=>mid(s,2,c,2),low=(s,c)=>mid(s,18,c);
+function run(s,y,c,t){s=up(s);const w=tw(s);if(w<=44)return mid(s,y,c);const L=w+14,o=Math.floor(Math.max(0,t-1.2)*14)%L;txt(s,2-o,y,c);txt(s,2-o+L,y,c)}
+const pic=(rows,x,y,c)=>rows.forEach((r,j)=>[...r].forEach((b,i)=>b=='#'&&px(x+i,y+j,c)));
+const fill=c=>{fb=Array(W*H).fill(null);ground=c};
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),inn=m=>hm(new Date(Date.now()+m*6e4));
+const DAY=['НД','ПН','ВТ','СР','ЧТ','ПТ','СБ'],MON=['СІЧ','ЛЮТ','БЕР','КВІ','ТРА','ЧЕР','ЛИП','СЕР','ВЕР','ЖОВ','ЛИС','ГРУ'];
+const CLOUD=['....####....','..########..','.##########.','############','############','.##########.'];
+// State and timings (seconds)
+const S={alert:false,from:'',light:0,lt:'',ev:true,et:inn(75),night:false,net:false,fast:false,lim:0,reset:inn(95),title:$('title').value};
+const NAME={clock:'Годинник',weather:'Погода',light:'Світло',event:'Подія',claude:'Ліміти'};
+// Remaining percent: 5-hour window, 7-day window
+const LIM=[[72,88],[14,41],[0,35]];
+const P={alert:4,clear:3,light:2,event:1},D={alert:30,clear:15,light:15,event:15},HOLD={clock:20,weather:10,light:10,event:10,claude:10};
+const NN={alert:'сповіщення про тривогу',clear:'відбій',light:'сповіщення про світло',event:'нагадування про подію'};
+let q=[],cur='clock',left=HOLD.clock,st=0;
+const slides=()=>S.net||S.night?['clock']:['clock','weather',...(S.light?['light']:[]),...(S.ev?['event']:[]),'claude'];
+const drop=k=>{q=q.filter(n=>n.k!=k)};
+function notify(k){if((S.night||S.net)&&P[k]<3)return;drop(k);if(q[0]&&P[q[0].k]<P[k])q[0].t=D[q[0].k];q.push({k,t:D[k]});q.sort((a,b)=>P[b.k]-P[a.k]);st=0}
+function show(k){cur=k;left=HOLD[k];st=0;ui()}
+function next(d=1){const s=slides();show(s[(s.indexOf(cur)+d+s.length)%s.length])}
+const label=()=>S.light==1?'ВИМКНУТЬ':'УВІМКНУТЬ',title=()=>S.title.trim()||'Без назви';
+const V={
+clock(){const d=new Date();top2(hm(d),C.white);S.net?run("НЕМАЄ ЗВ'ЯЗКУ",18,C.gray,T):low(DAY[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()],C.dim)},
+weather(){pic(CLOUD,3,3,C.dim);for(let i=0;i<4;i++)px(4+i*3,10+(Math.floor(T*3)+i*2)%6,C.ice);txt('-2°',45-tw('-2°',2),2,C.white,2);low('СНІГ 21:00',C.ice)},
+light(){top2(S.lt,C.lamp);low(label(),C.white)},
+event(){top2(S.et,C.blue);run(title(),18,C.white,st)},
+claude(){const[a,b]=LIM[S.lim],c=v=>v<=20?C.low:C.white,right=(t,y,k,v)=>txt(t,45-tw(t,k),y,c(v),k);
+ if(!a&&st%6>=3)top2(S.reset,C.low);else{txt('5Г',3,9,C.dim);right(a==100?'100':a+'%',2,2,a)}
+ txt('7Д',3,18,C.dim);right(b+'%',18,1,b)}};
+const N={
+alert(){const y=S.alert=='y';c=y?C.blk:C.white;fill(y?C.yel:C.alarm);solo=['ТРИВОГА',c]},
+clear(){fill(C.grn);solo=['ВІДБІЙ',C.white]},
+light(){fill('#5b2fa8');top2(S.lt,C.white);low(label(),C.white)},
+event(){fill('#123f94');txt('15',4,2,C.white,2);txt('ХВ',27,2,C.white,2);run(title(),18,C.white,st)}};
+const top0=()=>q[0]&&q[0].k;
+function frame(){if(top0()=='alert'||top0()=='clear')return;const c=S.net?C.gray:S.alert?(S.alert=='y'?C.yel:C.red):0;if(!c)return;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const e=Math.min(x,y,W-1-x,H-1-y);if(e==0)px(x,y,!S.net||(x+y)%4<2?c:null);else if(e==1)px(x,y,null)}}
+function draw(){fill(null);solo=null;q[0]?N[q[0].k]():V[cur]();frame();
+ const z=cv.offsetWidth*(window.devicePixelRatio||1)>1000?40:20,gap=z/10;if(cv.width!=z*W){cv.width=z*W;cv.height=z*H}
+ g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);if(S.night&&top0()!='alert')g.globalAlpha=.35;
+ if(ground){const e=S.alert&&top0()!='alert'||S.net?2:0;g.fillStyle=ground;g.fillRect(e*z,e*z,cv.width-2*e*z,cv.height-2*e*z)}
+ // A word alone on the screen: the same letters, with pixels 1.3 times larger so that it spans the width
+ if(solo){const u=z*1.3,d=u/10;let x=Math.round((cv.width-tw(solo[0])*u)/2);const y=Math.round((cv.height-7*u)/2);g.fillStyle=solo[1];
+  for(const ch of solo[0]){const w=GW[ch];F[ch].forEach((m,r)=>{for(let b=0;b<w;b++)if(m>>(w-1-b)&1)g.fillRect(x+b*u+d/2,y+r*u+d/2,u-d,u-d)});x+=(w+1)*u}}
+ fb.forEach((c,i)=>{if(c){g.fillStyle=c;g.fillRect(i%W*z+gap/2,(i/W|0)*z+gap/2,z-gap,z-gap)}})}
+let sig='';
+function ui(){const s=slides(),k=JSON.stringify([s,cur,top0(),S]);if(k==sig)return;sig=k;
+ $('rot').innerHTML=s.map(n=>`<button data-s="${n}" aria-pressed="${n==cur}">${NAME[n]}</button>`).join('');
+ $('now').textContent='Зараз: '+(q[0]?NN[q[0].k]:'слайд «'+NAME[cur]+'»')+(S.net?', дані про тривогу недоступні':S.alert?', тривога, '+(S.alert=='y'?'жовтий':'червоний')+' рівень':'');
+ const pr={ay:S.alert=='y',ar:S.alert=='r',l0:S.light==0,l1:S.light==1,l2:S.light==2,e0:S.ev,c0:S.lim==0,c1:S.lim==1,c2:S.lim==2,night:S.night,net:S.net,fast:S.fast};for(const i in pr)$(i).setAttribute('aria-pressed',pr[i])}
+let last=performance.now();
+function tick(){const n=performance.now(),dt=Math.min(1,(n-last)/1e3);last=n;T+=dt;st+=dt;const d=dt*(S.fast?5:1);
+ if(q[0]){q[0].t-=d;if(q[0].t<=0){q.shift();st=0}}else if((left-=d)<=0)next();
+ if(!slides().includes(cur))show('clock');draw();ui()}
+const on=(i,f)=>$(i).addEventListener('click',()=>{f();ui()});
+// A change of level is announced again, as the sirens do
+for(const[b,l]of[['ay','y'],['ar','r']])on(b,()=>{if(S.alert==l)return;S.alert=l;S.from=hm(new Date);drop('clear');notify('alert')});
+on('a0',()=>{if(!S.alert)return;S.alert=false;drop('alert');notify('clear')});
+on('l0',()=>{S.light=0;drop('light')});
+for(const v of[1,2])on('l'+v,()=>{S.light=v;S.lt=inn(60);notify('light')});
+on('e1',()=>{S.ev=true;S.et=inn(15);notify('event')});
+on('e0',()=>{S.ev=!S.ev;if(!S.ev)drop('event')});
+for(const v of[0,1,2])on('c'+v,()=>{S.lim=v;S.reset=inn(95);if(!q[0]&&slides().includes('claude'))show('claude')});
+for(const k of['night','net'])on(k,()=>{S[k]=!S[k];if(S[k]){drop('light');drop('event')}});
+on('fast',()=>{S.fast=!S.fast});
+$('title').addEventListener('input',e=>{S.title=e.target.value;st=0});
+$('rot').addEventListener('click',e=>{const k=e.target.dataset.s;if(k)show(k)});
+let lock=null;
+async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+const full=v=>{document.body.classList.toggle('full',v);if(v){scrollTo(0,0);try{const f=document.documentElement.requestFullscreen();if(f)f.catch(()=>{})}catch(e){}wake()}else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(lock)lock.release().catch(()=>{});lock=null}};
+on('go',()=>full(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.classList.contains('full'))wake()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')full(false)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)full(false)});
+let p0=null,tap=0;
+cv.addEventListener('pointerdown',e=>{p0=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!p0)return;const x=e.clientX-p0[0],y=e.clientY-p0[1],m=Math.abs(x)>Math.abs(y)?x:y;p0=null;
+ if(Math.abs(m)>40){if(!q[0])next(m<0?1:-1);return}
+ const n=Date.now();if(n-tap<350&&document.body.classList.contains('full')){tap=0;return full(false)}tap=n;if(q[0]){q.shift();st=0}ui()});
+const start=d=>{if(d&&d.S){Object.assign(S,d.S);if(S.alert===true)S.alert='r';$('title').value=S.title}setInterval(tick,50);tick()};
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({S}));
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+}</script></body></html>
