@@ -77,8 +77,9 @@ Described in `PRD.md` but missing from the code:
 
 ## Deployment
 
-- Repository: https://github.com/oksana-product-designer/pixel-phone, to be connected to the Netlify site. Never write the site address in this repository: the owner does not want to share it. The repository is public (owner's decision): never commit keys, passwords, calendar data or real event titles.
+- Repository: https://github.com/oksana-product-designer/pixel-phone, not connected to the Netlify site yet. The first version was uploaded directly on 27 December 2026. Never write the site address in this repository: the owner does not want to share it. The repository is public (owner's decision): never commit keys, passwords, calendar data or real event titles.
 - The live address is public, approved by the owner on 27 December 2026. Preview deploys still require Netlify login.
+- Netlify's free plan injects a badge in the bottom right corner. It is part of the plan, so do not hide it in code.
 
 ## Before calling a change done
 

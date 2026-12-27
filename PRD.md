@@ -161,12 +161,12 @@ A tap closes the current notification, or opens full screen if there is none. A 
 **Done**
 
 - Interactive prototype with test data for every state: https://claude.ai/code/artifact/f7852f6a-8ce4-4265-8650-8ec0e30b1359
-- Production page and weather function, in the public repository https://github.com/oksana-product-designer/pixel-phone. Not live yet.
-- Empty Netlify site. Its address is left out because this file is public. Its live address opens without login; previews still require it.
+- Production page and weather function, in the public repository https://github.com/oksana-product-designer/pixel-phone. Live on Netlify since 27 December 2026 with time, date and Vynnyky weather.
+- The live address opens without login; previews still require it. The address is left out because this file is public.
 
 **Next**
 
-1. Connect the repository to the Netlify site.
+1. Connect the repository to the Netlify site, so that changes publish by themselves.
 2. Open the clock on the Sony phone in Firefox 68.11.
 3. Connect alerts. Request the token from devs.alerts.in.ua early, because approval may take time.
 4. Connect power outages.
@@ -176,4 +176,4 @@ A tap closes the current notification, or opens full screen if there is none. A 
 
 ## 9. Open questions
 
-None at the moment.
+1. Netlify's free plan adds a "Powered by Netlify" badge that covers the end of the date line. Accept it, upgrade the plan, or move to another host?
