@@ -1,6 +1,6 @@
 // Personal calendar from iCloud over CalDAV. Needs ICLOUD_EMAIL and ICLOUD_APP_PASSWORD (an app-specific password) in Netlify.
 import { XMLParser } from "fast-xml-parser";
-import { nextEvent, range, type Event } from "./events.mts";
+import { nextEvent, range, type Event, type Tally } from "./events.mts";
 
 const FRESH = 5 * 60e3, KEEP = 30 * 60e3; // ask again after 5 minutes; hide data older than 30
 const xml = new XMLParser({ removeNSPrefix: true, ignoreAttributes: false, attributeNamePrefix: "@", parseTagValue: false, htmlEntities: true, isArray: (n) => ["response", "propstat", "comp"].includes(n) });
@@ -49,8 +49,10 @@ export async function readICloud(login: Login, now: number): Promise<Event | nul
     `<c:time-range start="${from}" end="${to}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
   const urls = await calendars(login);
   const found = await Promise.all(urls.map((url) => ask(url, "REPORT", "1", query, login)));
-  console.log(`icloud: ${urls.length} calendars, ${found.flat().length} entries near today`); // counts only, never titles
-  return nextEvent(found.flat().map((x: any) => text(x.prop["calendar-data"])).filter(Boolean), now, login.email);
+  const tally: Tally = {};
+  const event = nextEvent(found.flat().map((x: any) => text(x.prop["calendar-data"])).filter(Boolean), now, login.email, tally);
+  console.log(`icloud: ${urls.length} calendars, entries in each ${found.map((x) => x.length)}, ${JSON.stringify(tally)}`); // counts only, never titles
+  return event;
 }
 
 let cache: { at: number; value: Event | null } | null = null, tried = 0;

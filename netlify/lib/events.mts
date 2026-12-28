@@ -43,42 +43,52 @@ function reminders(e: any, start: number, end: number) {
   return [...out].sort((a, b) => a - b);
 }
 
+// Why an event is never shown, or null
 function skipped(e: any, me: string) {
-  if (e.getFirstPropertyValue("status") === "CANCELLED" || e.getFirstPropertyValue("dtstart")?.isDate !== false) return true; // isDate: all day
-  return e.getAllProperties("attendee").some((a: any) =>
+  if (e.getFirstPropertyValue("status") === "CANCELLED") return "cancelled";
+  if (e.getFirstPropertyValue("dtstart")?.isDate !== false) return "all-day";
+  const declined = e.getAllProperties("attendee").some((a: any) =>
     String(a.getParameter("partstat")).toUpperCase() === "DECLINED" &&
     [a.getFirstValue(), a.getParameter("email")].some((x) => String(x).replace(/^mailto:/i, "").toLowerCase() === me.toLowerCase()));
+  return declined ? "declined" : null;
 }
 
-export function eventsIn(ics: string, now: number, me: string): Event[] {
+// tally counts events by outcome for the log, which must never hold titles
+export type Tally = Record<string, number>;
+export function eventsIn(ics: string, now: number, me: string, tally: Tally = {}): Event[] {
   const until = horizon(now), out: Event[] = [];
   const all = new ICAL.Component(ICAL.parse(ics)).getAllSubcomponents("vevent");
   const key = (e: any, t: any) => e.getFirstPropertyValue("uid") + " " + ms(t, e.getFirstProperty("recurrence-id") || e.getFirstProperty("dtstart"));
   const changed = new Set(all.filter((e: any) => e.hasProperty("recurrence-id")).map((e: any) => key(e, e.getFirstPropertyValue("recurrence-id"))));
 
   for (const e of all) {
-    if (skipped(e, me)) continue;
+    const why = skipped(e, me), before = out.length;
+    let result = "past";
+    const done = () => { const k = why || (out.length > before ? "upcoming" : result); tally[k] = (tally[k] || 0) + 1; };
+    if (why) { done(); continue; }
     const prop = e.getFirstProperty("dtstart"), first = prop.getFirstValue(), length = new ICAL.Event(e).duration.toSeconds() * 1000;
     const add = (start: number) => {
+      if (start >= until) result = "later";
       if (start <= now || start >= until) return;
       const title = tidyTitle(String(e.getFirstPropertyValue("summary") || ""));
       out.push({ title, start, reminders: reminders(e, start, start + length) });
     };
     const repeats = !e.hasProperty("recurrence-id") && (e.hasProperty("rrule") || e.hasProperty("rdate"));
-    if (!repeats) { add(ms(first, prop)); continue; }
+    if (!repeats) { add(ms(first, prop)); done(); continue; }
     const it = new ICAL.RecurExpansion({ component: e, dtstart: first });
     for (let t = it.next(), n = 0; t && n < 50000; t = it.next(), n++) {
       const start = ms(t, prop);
-      if (start >= until) break;
+      if (start >= until) { result = "later"; break; }
       if (!changed.has(key(e, t))) add(start); // a moved or edited occurrence is in the list on its own
     }
+    done();
   }
   return out;
 }
 
-export function nextEvent(files: string[], now: number, me: string): Event | null {
+export function nextEvent(files: string[], now: number, me: string, tally: Tally = {}): Event | null {
   const all = files.flatMap((f) => {
-    try { return eventsIn(f, now, me); } catch (e) { console.error("calendar entry skipped:", (e as Error).name); return []; } // no titles in logs
+    try { return eventsIn(f, now, me, tally); } catch (e) { console.error("calendar entry skipped:", (e as Error).name); return []; } // no titles in logs
   });
   return earliest(all);
 }
