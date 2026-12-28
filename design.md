@@ -83,7 +83,7 @@ Rules:
 
 ## 5. Slides
 
-- **Clock**: top, time in main text. Bottom, weekday, day and month in secondary text, for example НД 27 ГРУ.
+- **Clock**: top, time in main text. Bottom, weekday, day and month in secondary text, for example НД 27 ГРУ. Without a connection, НЕМАЄ ЗВ'ЯЗКУ in the lost connection grey replaces the date.
 - **Weather**: icon on the left, temperature on the right of the top line. Bottom, current conditions or the next precipitation with its hour, for example СНІГ 21:00.
 - **Power**: top, time of the change in violet. Bottom, ВИМКНУТЬ or УВІМКНУТЬ.
 - **Event**: top, start time in blue. Bottom, title.

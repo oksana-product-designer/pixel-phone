@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 // Runs the real page code with a fake canvas and checks the letter heights and the room around them.
 const code = ["font.js", "clock.js"].map((f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8")).join("\n");
 const el = { getContext: () => ({ fillRect() {} }), width: 960, height: 540 };
-const page = vm.createContext({ document: { getElementById: () => el, addEventListener() {} }, navigator: {}, performance: { now: () => 0 },
+const page = vm.createContext({ window: { addEventListener() {} }, AbortController, document: { getElementById: () => el, addEventListener() {} }, navigator: {}, performance: { now: () => 0 },
   setInterval() {}, setTimeout() {}, fetch: () => new Promise(() => {}), console });
 vm.runInContext(code, page);
 const run = (js) => JSON.parse(vm.runInContext(`JSON.stringify(${js})`, page));

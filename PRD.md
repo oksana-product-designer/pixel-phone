@@ -135,7 +135,9 @@ From 23:00 to 07:00 the screen dims and shows only the clock and alerts.
 
 ### Lost connection (default)
 
-If alert data is older than 2 minutes, the frame turns grey and dashed, only the clock is shown, and the bottom line reads НЕМАЄ ЗВ'ЯЗКУ. Old weather or calendar data hides its slide.
+If alert data is older than 2 minutes, the frame turns grey and dashed, only the clock is shown, and the bottom line reads НЕМАЄ ЗВ'ЯЗКУ.
+
+If the clock gets no answer from the server for 15 minutes, the weather, power and event slides are hidden and the clock slide shows НЕМАЄ ЗВ'ЯЗКУ in place of the date. Reminders of the last known event still appear. The clock keeps trying, at least once a minute, and drops a request that gets no answer in 20 seconds.
 
 ### Touch (default)
 

@@ -7,7 +7,7 @@ const code = ["font.js", "clock.js"].map((f) => readFileSync(new URL("../public/
 const NOW = Date.UTC(2026, 11, 28, 10);
 function draw(limits, result, st = 0) {
   const el = { getContext: () => ({ fillRect() {} }), width: 960, height: 540 };
-  const page = vm.createContext({ document: { getElementById: () => el, addEventListener() {} }, navigator: {}, performance: { now: () => 0 },
+  const page = vm.createContext({ window: { addEventListener() {} }, AbortController, document: { getElementById: () => el, addEventListener() {} }, navigator: {}, performance: { now: () => 0 },
     setInterval() {}, setTimeout() {}, fetch: () => new Promise(() => {}), console, limits, NOW });
   return JSON.parse(vm.runInContext(code + `;data = { limits }; shift = NOW - Date.now(); st = ${st}; fb = Array(W * H).fill(null); SLIDE.limits();
     JSON.stringify(${result})`, page));

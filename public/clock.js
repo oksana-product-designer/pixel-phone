@@ -6,6 +6,8 @@ const LEVEL = { alert: 4, clear: 3, light: 2, event: 1 };                     //
 const SHOW = { alert: 30, clear: 15, light: 15, event: 15 };                  // seconds per notification
 const NIGHT = [23, 7];                              // from, to: dimmed, only the clock and alerts
 const STALE = 120;                                  // seconds without alert data before "no connection"
+const LOST = 900;                                   // seconds without an answer before old weather and events are hidden
+const WAIT = 20;                                    // seconds before a request without an answer is dropped
 const OLD = 3600;                                   // seconds until Claude limits turn grey
 const C = { white: '#fff6e8', dim: '#a9a3b5', blue: '#5fa8ff', ice: '#9fe0ff', lamp: '#c39bff', low: '#ff7a45', claude: '#d97757', gray: '#8d8896', blk: '#120b05',
   yel: '#ffc800', red: '#f01818', alarm: '#c4000c', grn: '#0f7a38', violet: '#5b2fa8', navy: '#123f94', sun: '#ffd98a' };
@@ -23,6 +25,7 @@ const isNight = () => { const h = local(stamp()).getUTCHours(); return h >= NIGH
 const level = () => data.alert ? data.alert.level : 'none';            // none | yellow | red
 const offline = () => !!data.alert && (performance.now() - got) / 1e3 > STALE;
 const framed = () => level() !== 'none' || offline();
+const stale = () => performance.now() - got > (got ? LOST : 30) * 1e3;    // no answer for long: shown on the clock slide
 
 // ---- Drawing
 const px = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = c; };
@@ -58,7 +61,7 @@ function icon(k) {
 const lightText = () => data.light.change === 'off' ? 'ВИМКНУТЬ' : 'УВІМКНУТЬ';
 
 const SLIDE = {
-  clock() { const d = local(stamp()); high(hm(d), C.white); if (offline()) low("НЕМАЄ ЗВ'ЯЗКУ", C.gray); else low(DAY[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()], C.dim); },
+  clock() { const d = local(stamp()); high(hm(d), C.white); if (offline() || stale()) low("НЕМАЄ ЗВ'ЯЗКУ", C.gray); else low(DAY[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()], C.dim); },
   weather() { const w = data.weather, t = w.temp + '°', n = tw(t, 2); if (n <= 28) icon(w.icon); txt(t, 45 - n, 2, C.white, 2); low(w.text, C.ice); },
   light() { high(hm(local(data.light.at)), C.lamp); low(lightText(), C.white); },
   event() { high(hm(local(data.event.start)), C.blue); low(data.event.title || 'Без назви', C.white); },
@@ -105,7 +108,8 @@ const lightSoon = () => !!data.light && data.light.at > stamp() && data.light.at
 const eventNext = () => !!data.event && data.event.start > stamp();
 function slides() {
   const s = ['clock']; if (offline() || isNight()) return s;
-  if (data.weather) s.push('weather'); if (lightSoon()) s.push('light'); if (eventNext()) s.push('event'); if (data.limits) s.push('limits');
+  const ok = !stale();
+  if (ok && data.weather) s.push('weather'); if (ok && lightSoon()) s.push('light'); if (ok && eventNext()) s.push('event'); if (data.limits) s.push('limits');
   return s;
 }
 const drop = k => { queue = queue.filter(n => n.k !== k); };
@@ -129,14 +133,27 @@ function take(d) {
   const after = level();
   if (after !== before) { if (after === 'none') { drop('alert'); notify('clear'); } else { drop('clear'); notify('alert'); } }
 }
-function load() {
-  const again = () => setTimeout(load, data.alert ? 30e3 : got ? 300e3 : 15e3);
-  fetch('/api/state', { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(take).catch(() => {}).then(again);
+// tick() starts every request, so one that never answers (weak Wi-Fi) is dropped and cannot stop the next ones
+let ask = 0, sent = 0, fails = 0, stop = null;       // when to ask next, when the open request started
+function answered(ok) {
+  stop = null; fails = ok ? 0 : fails + 1;
+  ask = performance.now() + (ok ? data.alert ? 30 : 300 : Math.min(60, 15 * Math.pow(2, fails - 1))) * 1e3;
 }
+function load() {
+  const c = stop = new AbortController(), mine = f => x => { if (stop === c) f(x); }; sent = performance.now();
+  fetch('/api/state', { cache: 'no-store', signal: c.signal }).then(r => { if (!r.ok) throw r.status; return r.json(); })
+    .then(mine(d => { take(d); answered(true); })).catch(mine(() => answered(false)));
+}
+function refresh() {
+  const n = performance.now();
+  if (stop && n - sent > WAIT * 1e3) { const c = stop; answered(false); c.abort(); }
+  if (!stop && n >= ask) load();
+}
+const soon = () => { if (performance.now() - got > 60e3) ask = 0; };   // the page is shown again or the network is back
 
 let was = performance.now();
 function tick() {
-  const n = performance.now(), dt = Math.min(1, (n - was) / 1e3); was = n; T += dt; st += dt; due();
+  const n = performance.now(), dt = Math.min(1, (n - was) / 1e3); was = n; T += dt; st += dt; refresh(); due();
   if (queue[0]) { queue[0].t -= dt; if (queue[0].t <= 0) { queue.shift(); st = 0; } } else if ((left -= dt) <= 0) next(1);
   if (slides().indexOf(cur) < 0) go('clock');
   draw();
@@ -146,7 +163,8 @@ function tick() {
 // Firefox for Android has pointer events only since version 79, so this uses touch, mouse and click.
 let p0 = null, lock = null;
 function wake() { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }, () => {}); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); soon(); } });
+window.addEventListener('online', soon);
 function swiped(p) {                                 // true if the finger or mouse moved far enough
   if (!p0) return false; const x = p.clientX - p0[0], y = p.clientY - p0[1], m = Math.abs(x) > Math.abs(y) ? x : y; p0 = null;
   if (Math.abs(m) <= 40) return false;
@@ -167,4 +185,4 @@ document.addEventListener('click', e => {
   if (queue[0]) { queue.shift(); st = 0; return; }
   wake(); fullScreen();
 });
-wake(); load(); setInterval(tick, 66); tick();
+wake(); setInterval(tick, 66); tick();
