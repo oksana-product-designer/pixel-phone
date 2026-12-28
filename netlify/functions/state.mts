@@ -1,4 +1,5 @@
 // The one endpoint the clock reads. A source that is not connected yet is null, and its slide stays hidden.
+import { getEvent } from "../lib/icloud.mts";
 import { getLimits } from "../lib/limits.mts";
 import { getWeather } from "../lib/weather.mts";
 
@@ -11,10 +12,10 @@ function kyivOffsetMinutes(d: Date) {
 }
 
 export default async () => {
-  const [weather, limits] = await Promise.all([getWeather(), getLimits()]);
+  const [weather, event, limits] = await Promise.all([getWeather(), getEvent(), getLimits()]);
   const now = new Date();
   return Response.json(
-    { now: now.getTime(), offset: kyivOffsetMinutes(now), weather, alert: null, light: null, event: null, limits },
+    { now: now.getTime(), offset: kyivOffsetMinutes(now), weather, alert: null, light: null, event, limits },
     { headers: { "Cache-Control": "no-store" } },
   );
 };

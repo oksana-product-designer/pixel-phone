@@ -114,8 +114,8 @@ Default:
 
 - Each reminder on an event triggers its own 15 s notification.
 - Long titles scroll.
-- All-day events and declined invitations are skipped (proposed, not built).
-- The slide appears only for events today or before noon tomorrow (proposed, not built).
+- All-day events, cancelled events and declined invitations are skipped.
+- The slide appears only for events today or before noon tomorrow.
 
 ### Claude limits
 

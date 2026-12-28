@@ -23,7 +23,7 @@ Desk clock on an old phone: a static page plus one Netlify function. Read `PRD.m
 - `public/manifest.webmanifest` and icons: let the home screen shortcut open the clock full screen
 - `netlify/functions/state.mts`: `GET /api/state`, the only endpoint the clock calls
 - `netlify/functions/limits.mts`: `POST /api/limits`, receives Claude usage from the Mac helper
-- `netlify/lib/`: one file per data source: `weather.mts`, `limits.mts`
+- `netlify/lib/`: one file per data source: `weather.mts`, `limits.mts`, `icloud.mts`. `events.mts` picks the next event from calendar files and is meant for every calendar
 - `mac/limits.mjs`: background helper for the owner's Mac: `check`, `install <address>`, `uninstall`
 - `test/`: Node tests
 - `demo/index.html`: prototype with buttons for every state. Open it directly in a browser
@@ -42,7 +42,7 @@ now, offset   server time, Kyiv offset in minutes (the phone's clock is not trus
 weather       {temp, icon: clear|moon|cloud|fog|rain|snow|storm, text}   connected
 alert         {level: none|yellow|red}                                   not connected
 light         {change: off|on, at}                                       not connected
-event         {title, start, reminders: [ms]}                            not connected
+event         {title, start, reminders: [ms]}                            built for iCloud, null until its password is in Netlify
 limits        {five, week, reset, checkedAt}   remaining percent, 5-hour reset, time of last report. five or week is null when unknown   built, null until a helper reports
 ```
 
@@ -63,8 +63,8 @@ Details below come from earlier research in the chat. Check current documentatio
 - **Weather**: Open-Meteo, no key. Cached for 10 minutes. Coordinates for Vynnyky are constants in `weather.mts`.
 - **Alerts**: alerts.in.ua API, token in `ALERTS_TOKEN`. Take the highest level among Lviv urban hromada, Lviv Raion and Lviv Oblast (Vynnyky belongs to all three). The clock polls every 30 s once alerts are connected; check the limits of both the API and the Netlify plan.
 - **Power**: Lvivoblenergo schedule for group 5.1 (Vynnyky, Lviv Oblast). Source not chosen; expect it to be the least stable.
-- **iCloud calendar**: CalDAV with an app-specific password.
-- **Work calendar**: Google Calendar API, read-only. The owner confirmed the employer allows it, with full titles. An administrator setting may still block the connection.
+- **iCloud calendar**: CalDAV. `ICLOUD_EMAIL` and `ICLOUD_APP_PASSWORD` (an app-specific password) in Netlify. Checked every 5 minutes, hidden after 30 minutes without an answer. The password is sent only to `icloud.com` over HTTPS. Never log titles. Known limit: only the next event is sent, so a long reminder on a later event is missed while an earlier event is next.
+- **Work calendar**: Google Calendar API, read-only. The owner confirmed the employer allows it, with full titles. Its settings show no secret iCal address (28 December 2026), which can mean the administrator restricts sharing. The route is the owner's choice; do not work around a company restriction, and never make the calendar public.
 - **Claude limits**: `mac/limits.mjs` runs `claude -p "/usage"` every 10 minutes and sends only percentages and reset times. The command calls no model and covers the whole account, whichever device is used. It reads the documented `usage_report` field, whose shape is marked experimental, so expect to adjust it. The key is made on the Mac; Netlify holds only its SHA-256 in `LIMITS_KEY_SHA256`. The last report is stored in Netlify Blobs. The status line was rejected because it runs only in terminal sessions. Do not use the undocumented login-token method.
 
 Keep location and outage group in one settings file, so that a move needs one edit.
@@ -74,8 +74,6 @@ Keep location and outage group in one settings file, so that a move needs one ed
 Described in `PRD.md` but missing from the code:
 
 - power slide for the whole outage (decided). `lightSoon()` currently hides it until one hour before power returns. Show the slide whenever `light.change` is `on`, and keep the one-hour rule for notifications
-- skipping all-day and declined events
-- hiding events later than noon tomorrow
 
 ## Deployment
 
