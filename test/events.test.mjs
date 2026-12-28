@@ -51,7 +51,7 @@ test("the log counts say why events are hidden, without titles", () => {
   assert.deepEqual(tally, { past: 2, upcoming: 1, later: 2, "all-day": 1, cancelled: 1 });
 });
 test("emoji are removed, digits and words stay", () => {
-  assert.equal(tidyTitle("🍕 Test 1:1"), "Test 1:1");
+  assert.equal(tidyTitle("🎈 Test 1:1"), "Test 1:1");
   assert.equal(tidyTitle("👩🏻‍💻Test №2 ❤️"), "Test №2");
-  assert.equal(tidyTitle("🍕"), "Подія");
+  assert.equal(tidyTitle("🎈"), "Подія");
 });
