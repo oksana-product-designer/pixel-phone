@@ -22,7 +22,8 @@ export function horizon(now: number) {
   return fromWall(Date.UTC(p.y, p.m - 1, p.d + 1, 12), ZONE);
 }
 
-export const tidyTitle = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 100) || "Подія";
+// The clock has no emoji, so they are removed
+export const tidyTitle = (s: string) => s.replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/gu, "").replace(/\s+/g, " ").trim().slice(0, 100) || "Подія";
 export const earliest = (list: (Event | null)[]): Event | null => list.filter((e) => e !== null).sort((a, b) => a.start - b.start)[0] || null;
 
 // Times normally carry their own time zone rules. Without them, use the zone's name, and Kyiv if there is none.
