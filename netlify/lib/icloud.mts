@@ -47,7 +47,9 @@ export async function readICloud(login: Login, now: number): Promise<Event | nul
   const [from, to] = range(now).map((t) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, ""));
   const query = `<c:calendar-query ${NS}><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT">` +
     `<c:time-range start="${from}" end="${to}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
-  const found = await Promise.all((await calendars(login)).map((url) => ask(url, "REPORT", "1", query, login)));
+  const urls = await calendars(login);
+  const found = await Promise.all(urls.map((url) => ask(url, "REPORT", "1", query, login)));
+  console.log(`icloud: ${urls.length} calendars, ${found.flat().length} entries near today`); // counts only, never titles
   return nextEvent(found.flat().map((x: any) => text(x.prop["calendar-data"])).filter(Boolean), now, login.email);
 }
 
