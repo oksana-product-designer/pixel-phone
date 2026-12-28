@@ -46,7 +46,7 @@ The idea came from a Threads post about a customised Ulanzi TC002 LED clock. The
 
 ## 4. Device
 
-- Phone: Sony Xperia P, 960 x 540 screen, Android 4.1.2. Tested on 28 December 2026: the page opens and shows the time and date correctly.
+- Phone: Sony Xperia P, 960 x 540 screen, Android 4.1.2. Tested on 28 December 2026: the page shows the time and date correctly, and one tap opens it in full screen.
 - Browser: Firefox 68.11, installed from Mozilla's archive.
 - Opera Mini is already installed, but it is not suitable for the clock: in its data-saving mode Opera's servers run the page and pause scripts about 5 seconds after loading, so the time would freeze. It can be used to download Firefox.
 - The battery is old and cannot be removed. Do not leave the phone charging unattended, and stop using it if it heats up or swells.
@@ -167,7 +167,7 @@ A tap closes the current notification, or opens full screen if there is none. A 
 **Next**
 
 1. Connect the repository to the Netlify site, so that changes publish by themselves.
-2. Confirm full screen on the Sony phone and turn off the Netlify badge.
+2. Turn off the Netlify badge.
 3. Connect alerts. Request the token from devs.alerts.in.ua early, because approval may take time.
 4. Connect power outages.
 5. Connect iCloud, then the work calendar.
