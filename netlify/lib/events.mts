@@ -22,6 +22,9 @@ export function horizon(now: number) {
   return fromWall(Date.UTC(p.y, p.m - 1, p.d + 1, 12), ZONE);
 }
 
+export const tidyTitle = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 100) || "Подія";
+export const earliest = (list: (Event | null)[]): Event | null => list.filter((e) => e !== null).sort((a, b) => a.start - b.start)[0] || null;
+
 // Times normally carry their own time zone rules. Without them, use the zone's name, and Kyiv if there is none.
 function ms(t: any, prop: any) {
   if (t.zone !== ICAL.Timezone.localTimezone) return t.toUnixTime() * 1000;
@@ -58,7 +61,7 @@ export function eventsIn(ics: string, now: number, me: string): Event[] {
     const prop = e.getFirstProperty("dtstart"), first = prop.getFirstValue(), length = new ICAL.Event(e).duration.toSeconds() * 1000;
     const add = (start: number) => {
       if (start <= now || start >= until) return;
-      const title = String(e.getFirstPropertyValue("summary") || "Подія").replace(/\s+/g, " ").trim().slice(0, 100);
+      const title = tidyTitle(String(e.getFirstPropertyValue("summary") || ""));
       out.push({ title, start, reminders: reminders(e, start, start + length) });
     };
     const repeats = !e.hasProperty("recurrence-id") && (e.hasProperty("rrule") || e.hasProperty("rdate"));
@@ -77,7 +80,7 @@ export function nextEvent(files: string[], now: number, me: string): Event | nul
   const all = files.flatMap((f) => {
     try { return eventsIn(f, now, me); } catch (e) { console.error("calendar entry skipped:", (e as Error).name); return []; } // no titles in logs
   });
-  return all.sort((a, b) => a.start - b.start)[0] || null;
+  return earliest(all);
 }
 
 // What to ask a calendar server for: a little wider than what is shown
