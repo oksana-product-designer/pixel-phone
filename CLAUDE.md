@@ -22,7 +22,9 @@ Desk clock on an old phone: a static page plus one Netlify function. Read `PRD.m
 - `public/index.html`, `font.js`, `clock.js`: the page, the glyphs, the logic and drawing
 - `public/manifest.webmanifest` and icons: let the home screen shortcut open the clock full screen
 - `netlify/functions/state.mts`: `GET /api/state`, the only endpoint the clock calls
-- `netlify/lib/`: one file per data source. Only `weather.mts` exists
+- `netlify/functions/limits.mts`: `POST /api/limits`, receives Claude usage from the Mac helper
+- `netlify/lib/`: one file per data source: `weather.mts`, `limits.mts`
+- `mac/limits.mjs`: background helper for the owner's Mac: `check`, `install <address>`, `uninstall`
 - `test/`: Node tests
 - `demo/index.html`: prototype with buttons for every state. Open it directly in a browser
 
@@ -41,7 +43,7 @@ weather       {temp, icon: clear|moon|cloud|fog|rain|snow|storm, text}   connect
 alert         {level: none|yellow|red}                                   not connected
 light         {change: off|on, at}                                       not connected
 event         {title, start, reminders: [ms]}                            not connected
-limits        {five, week, reset}   remaining percent, 5-hour reset      not connected
+limits        {five, week, reset, checkedAt}   remaining percent, 5-hour reset, time of last report. five or week is null when unknown   built, null until a helper reports
 ```
 
 ## Fix before connecting alerts
@@ -63,7 +65,7 @@ Details below come from earlier research in the chat. Check current documentatio
 - **Power**: Lvivoblenergo schedule for group 5.1 (Vynnyky, Lviv Oblast). Source not chosen; expect it to be the least stable.
 - **iCloud calendar**: CalDAV with an app-specific password.
 - **Work calendar**: Google Calendar API, read-only. The owner confirmed the employer allows it, with full titles. An administrator setting may still block the connection.
-- **Claude limits**: a Claude Code statusline script on the owner's computer sends the `five_hour` and `seven_day` usage to a protected endpoint. It updates only while Claude Code is in use. Do not use the undocumented login-token method.
+- **Claude limits**: `mac/limits.mjs` runs `claude -p "/usage"` every 10 minutes and sends only percentages and reset times. The command calls no model and covers the whole account, whichever device is used. It reads the documented `usage_report` field, whose shape is marked experimental, so expect to adjust it. The key is made on the Mac; Netlify holds only its SHA-256 in `LIMITS_KEY_SHA256`. The last report is stored in Netlify Blobs. The status line was rejected because it runs only in terminal sessions. Do not use the undocumented login-token method.
 
 Keep location and outage group in one settings file, so that a move needs one edit.
 
@@ -72,7 +74,6 @@ Keep location and outage group in one settings file, so that a move needs one ed
 Described in `PRD.md` but missing from the code:
 
 - power slide for the whole outage (decided). `lightSoon()` currently hides it until one hour before power returns. Show the slide whenever `light.change` is `on`, and keep the one-hour rule for notifications
-- grey limits when data is older than an hour
 - skipping all-day and declined events
 - hiding events later than noon tomorrow
 

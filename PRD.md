@@ -121,7 +121,9 @@ Default:
 
 Decided: show what remains on this account. Slide only, no notification.
 
-Default: remaining percent for the 5-hour and 7-day windows. At 20% or less the number turns orange. At zero, the slide alternates with the reset time. Data older than an hour turns grey (proposed, not built).
+Default: remaining percent for the 5-hour and 7-day windows. At 20% or less the number turns orange. At zero, the slide alternates with the reset time. Data older than an hour turns grey. Once a window has reset and no newer report has arrived, its number is replaced with `--`.
+
+Source: a small helper on the owner's Mac asks Claude Code for the account's usage every 10 minutes and sends only percentages and reset times. Usage from every device on the same account is included. The Mac must be awake and online; otherwise the numbers age as described above.
 
 ### Notification priority (default)
 
