@@ -114,14 +114,16 @@ Default:
 
 - Each reminder on an event triggers its own 15 s notification.
 - Long titles scroll.
-- All-day events and declined invitations are skipped (proposed, not built).
-- The slide appears only for events today or before noon tomorrow (proposed, not built).
+- All-day events, cancelled events and declined invitations are skipped.
+- The slide appears only for events today or before noon tomorrow.
 
 ### Claude limits
 
 Decided: show what remains on this account. Slide only, no notification.
 
-Default: remaining percent for the 5-hour and 7-day windows. At 20% or less the number turns orange. At zero, the slide alternates with the reset time. Data older than an hour turns grey (proposed, not built).
+Default: remaining percent for the 5-hour and 7-day windows. At 20% or less the number turns orange. At zero, the slide alternates with the reset time. Data older than an hour turns grey. Once a window has reset and no newer report has arrived, its number is replaced with `--`.
+
+Source: a small helper on the owner's Mac asks Claude Code for the account's usage every 10 minutes and sends only percentages and reset times. Usage from every device on the same account is included. The Mac must be awake and online; otherwise the numbers age as described above.
 
 ### Notification priority (default)
 

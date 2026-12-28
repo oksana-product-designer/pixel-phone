@@ -85,7 +85,7 @@ Rules:
 - **Weather**: icon on the left, temperature on the right of the top line. Bottom, current conditions or the next precipitation with its hour, for example СНІГ 21:00.
 - **Power**: top, time of the change in violet. Bottom, ВИМКНУТЬ or УВІМКНУТЬ.
 - **Event**: top, start time in blue. Bottom, title.
-- **Limits**: top, 5Г and the remaining percent. Bottom, 7Д and the remaining percent. At zero, the top line alternates every 3 s with the reset time.
+- **Limits**: top, 5Г and the remaining percent. Bottom, 7Д and the remaining percent. At zero, the top line alternates every 3 s with the reset time. Numbers older than an hour use the lost connection grey, low ones included. An unknown number is `--` in the same grey.
 
 ## 6. Notifications
 

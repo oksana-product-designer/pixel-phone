@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+// Runs the real page code with a fake canvas and lists the colours the limits slide uses.
+const code = ["font.js", "clock.js"].map((f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8")).join("\n");
+const NOW = Date.UTC(2026, 11, 28, 10);
+function colours(limits) {
+  const el = { getContext: () => ({ fillRect() {} }), width: 960, height: 540 };
+  const page = vm.createContext({ document: { getElementById: () => el, addEventListener() {} }, navigator: {}, performance: { now: () => 0 },
+    setInterval() {}, setTimeout() {}, fetch: () => new Promise(() => {}), console, limits, NOW });
+  return JSON.parse(vm.runInContext(code + `;data = { limits }; shift = NOW - Date.now(); fb = Array(W * H).fill(null); SLIDE.limits();
+    JSON.stringify([fb.slice(0, 17 * W), fb.slice(17 * W)].map(p => [...new Set(p.filter(Boolean))].sort()))`, page));
+}
+const WHITE = "#fff6e8", LOW = "#ff7a45", GRAY = "#8d8896", DIM = "#a9a3b5";
+const fresh = { five: 62, week: 19, reset: NOW + 3600e3, checkedAt: NOW - 60e3 };
+test("fresh data: white, and orange at 20% or less", () => assert.deepEqual(colours(fresh), [[DIM, WHITE].sort(), [DIM, LOW].sort()]));
+test("data older than an hour is grey, low numbers too", () =>
+  assert.deepEqual(colours({ ...fresh, checkedAt: NOW - 61 * 60e3 }), [[GRAY, DIM].sort(), [GRAY, DIM].sort()]));
+test("an unknown window is grey, not a low warning", () =>
+  assert.deepEqual(colours({ ...fresh, five: null, reset: null }), [[GRAY, DIM].sort(), [DIM, LOW].sort()]));
