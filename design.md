@@ -35,6 +35,7 @@ How it works:
 - **Bottom line**: single size. 7 cells high, one-cell stroke, starts at row 18, or 17 when the frame is on. Marks then sit right under the top line, in the one row between the lines.
 - **Alert word**: single-size glyphs with cells 1.3 times larger, centred. ТРИВОГА fills almost the full width.
 - Digits are 4 cells wide at single size. Letters vary from 1 (І) to 6 (Щ, Ю).
+- Diagonals are one-cell steps. Strokes of Х and Latin X cross in a single cell, so the doubled letter never gets a solid block in the middle.
 - Letter spacing is one cell, doubled on the top line.
 
 Never add a second typeface or redraw one glyph for a single screen. The owner rejected mismatched digits three times.
