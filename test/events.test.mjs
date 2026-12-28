@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextEvent, horizon, eventsIn } from "../netlify/lib/events.mts";
+import { nextEvent, horizon, eventsIn, tidyTitle } from "../netlify/lib/events.mts";
 
 const NOW = Date.UTC(2026, 11, 28, 9), H = 3600e3, ME = "me@example.com"; // Monday, 11:00 in Kyiv
 const ZONE = ["BEGIN:VTIMEZONE", "TZID:Europe/Kyiv", "BEGIN:STANDARD", "DTSTART:19961027T040000", "TZOFFSETFROM:+0300", "TZOFFSETTO:+0200", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
@@ -49,4 +49,9 @@ test("the log counts say why events are hidden, without titles", () => {
   eventsIn(cal(ev("UID:a", at("20261228T100000"), "SUMMARY:x"), ev("UID:b", at("20261228T150000"), "SUMMARY:x"), ev("UID:c", at("20261229T150000")), ev("UID:d", "DTSTART;VALUE=DATE:20261228"),
     ev("UID:e", at("20261228T150000"), "STATUS:CANCELLED"), ev("UID:f", at("20261222T140000"), "RRULE:FREQ=WEEKLY"), ev("UID:g", at("20261201T140000"), "RRULE:FREQ=DAILY;COUNT=2")), NOW, ME, tally);
   assert.deepEqual(tally, { past: 2, upcoming: 1, later: 2, "all-day": 1, cancelled: 1 });
+});
+test("emoji are removed, digits and words stay", () => {
+  assert.equal(tidyTitle("🎈 Test 1:1"), "Test 1:1");
+  assert.equal(tidyTitle("👩🏻‍💻Test №2 ❤️"), "Test №2");
+  assert.equal(tidyTitle("🎈"), "Подія");
 });

@@ -36,7 +36,7 @@ function upcoming() {
   const now = Date.now();
   const r = Calendar.Events.list('primary', {
     timeMin: new Date(now).toISOString(), timeMax: new Date(now + 40 * 3600e3).toISOString(),
-    singleEvents: true, orderBy: 'startTime', maxResults: 100, eventTypes: ['default', 'fromGmail'],
+    singleEvents: true, orderBy: 'startTime', maxResults: 100, eventTypes: ['default', 'fromGmail', 'outOfOffice'],
   });
   return pick(r.items || [], r.defaultReminders || [], now);
 }
