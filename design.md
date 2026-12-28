@@ -1,6 +1,6 @@
 # Pixel clock: design
 
-Last updated: 27 December 2026. Values match the prototype and `public/clock.js`. "Decided" marks the owner's own choices; everything else is a default that can change.
+Last updated: 28 December 2026. Values match the prototype and `public/clock.js`. "Decided" marks the owner's own choices; everything else is a default that can change.
 
 ## 1. Direction
 
@@ -15,7 +15,8 @@ Earlier directions were dropped: the 64 x 32 LED look with unlit dots, the pixel
 - Each cell is drawn as an 18 x 18 square, which leaves a thin 2 px line between pixels.
 - Unlit cells are plain black.
 - The outer ring of cells is reserved for the alert frame, and the next ring stays empty.
-- Content uses columns 2 to 45 and rows 2 to 24, counted from 0. That is 44 x 23 cells. Nothing moves when the frame appears.
+- Content uses columns 2 to 45 and rows 2 to 24, counted from 0. That is 44 x 23 cells.
+- Without a frame, letter tails on the bottom line may use row 25. When the frame is on, the bottom line moves up one cell so that tails stay clear of it. Nothing else moves.
 
 ## 3. Type
 
@@ -24,12 +25,14 @@ Decided:
 - All letters and digits share one set of shapes on every screen.
 - The bottom line is smaller than the top line. The owner confirmed that its size is fine from 2 to 3 metres.
 - ТРИВОГА uses the same typeface as the main screens.
+- Every letter body has the same full height. Tails and marks sit outside it and never make a letter smaller.
 
 How it works:
 
-- One typeface, 7 cells high, straight corners, one-cell stroke. It covers Ukrainian and Latin letters.
+- One typeface, letter body 7 cells high, straight corners, one-cell stroke. It covers Ukrainian and Latin letters.
+- Tails of Д, Ц and Щ take one cell below the body. Marks of Й, Ї and Ґ take one cell above it. Й and Ї are 5 cells wide, so that a mark never touches the body.
 - **Top line**: the same glyph doubled. 14 cells high, two-cell stroke, starts at row 2.
-- **Bottom line**: single size. 7 cells high, one-cell stroke, starts at row 18.
+- **Bottom line**: single size. 7 cells high, one-cell stroke, starts at row 18, or 17 when the frame is on. Marks then sit right under the top line, in the one row between the lines.
 - **Alert word**: single-size glyphs with cells 1.3 times larger, centred. ТРИВОГА fills almost the full width.
 - Digits are 4 cells wide at single size. Letters vary from 1 (І) to 6 (Щ, Ю).
 - Letter spacing is one cell, doubled on the top line.

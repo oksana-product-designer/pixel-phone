@@ -21,23 +21,25 @@ const two = n => String(n).padStart(2, '0'), hm = d => two(d.getUTCHours()) + ':
 const isNight = () => { const h = local(stamp()).getUTCHours(); return h >= NIGHT[0] || h < NIGHT[1]; };
 const level = () => data.alert ? data.alert.level : 'none';            // none | yellow | red
 const offline = () => !!data.alert && (performance.now() - got) / 1e3 > STALE;
+const framed = () => level() !== 'none' || offline();
 
 // ---- Drawing
 const px = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = c; };
 const up = s => s.toUpperCase().replace(/[’ʼ`]/g, "'").replace(/[–—]/g, '-');
 const tw = (s, k) => [...s].reduce((a, c) => a + (GW[c] ? (GW[c] + 1) * k : 0), -k);
-function txt(s, x, y, c, k) {
+function txt(s, x, y, c, k) {                        // y is the first body row; a mark goes above it, a tail below the body
   for (const ch of s) {
     const w = GW[ch], m = F[ch]; if (!w) continue;
-    if (m) for (let r = 0; r < 7 * k; r++) for (let b = 0; b < w * k; b++) if (m[r / k | 0] >> (w - 1 - (b / k | 0)) & 1 && x + b > 1 && x + b < 46) px(x + b, y + r, c);
+    if (m) for (let r = 0; r < 9 * k; r++) for (let b = 0; b < w * k; b++) if (m[r / k | 0] >> (w - 1 - (b / k | 0)) & 1 && x + b > 1 && x + b < 46) px(x + b, y + r - k, c);
     x += (w + 1) * k;
   }
 }
 const mid = (s, y, c, k) => txt(s, Math.round((W - tw(s, k)) / 2), y, c, k);
 const high = (s, c) => mid(s, 2, c, 2);
+const lowY = () => framed() ? 17 : 18;               // bottom line, one row higher when a frame is on, so that tails stay clear of it
 function low(s, c) {                                 // bottom line; long text scrolls
-  s = up(s); const w = tw(s, 1); if (w <= 44) return mid(s, 18, c, 1);
-  const L = w + 14, o = Math.floor(Math.max(0, st - 1.2) * 14) % L; txt(s, 2 - o, 18, c, 1); txt(s, 2 - o + L, 18, c, 1);
+  s = up(s); const w = tw(s, 1), y = lowY(); if (w <= 44) return mid(s, y, c, 1);
+  const L = w + 14, o = Math.floor(Math.max(0, st - 1.2) * 14) % L; txt(s, 2 - o, y, c, 1); txt(s, 2 - o + L, y, c, 1);
 }
 const pic = (rows, x, y, c) => rows.forEach((r, j) => [...r].forEach((b, i) => { if (b === '#') px(x + i, y + j, c); }));
 const CLOUD = ['....####....', '..########..', '.##########.', '############', '############', '.##########.'];
@@ -62,7 +64,7 @@ const SLIDE = {
     const a = data.limits.five, b = data.limits.week, c = v => v <= 20 ? C.low : C.white;
     if (!a && st % 6 >= 3 && data.limits.reset) high(hm(local(data.limits.reset)), C.low);
     else { const t = a === 100 ? '100' : a + '%'; txt('5Г', 3, 9, C.dim, 1); txt(t, 45 - tw(t, 2), 2, c(a), 2); }
-    txt('7Д', 3, 18, C.dim, 1); txt(b + '%', 45 - tw(b + '%', 1), 18, c(b), 1);
+    txt('7Д', 3, lowY(), C.dim, 1); txt(b + '%', 45 - tw(b + '%', 1), lowY(), c(b), 1);
   }
 };
 const NOTE = {
@@ -81,16 +83,16 @@ function frame() {
 }
 function word(s, c) {                                // a word alone: the same letters, pixels 1.3 times larger
   const u = Z * 1.3, d = u / 10, y = Math.round((cv.height - 7 * u) / 2); let x = Math.round((cv.width - tw(s, 1) * u) / 2); g.fillStyle = c;
-  for (const ch of s) { const w = GW[ch]; F[ch].forEach((m, r) => { for (let b = 0; b < w; b++) if (m >> (w - 1 - b) & 1) g.fillRect(x + b * u + d / 2, y + r * u + d / 2, u - d, u - d); }); x += (w + 1) * u; }
+  for (const ch of s) { const w = GW[ch]; F[ch].forEach((m, r) => { for (let b = 0; b < w; b++) if (m >> (w - 1 - b) & 1) g.fillRect(x + b * u + d / 2, y + (r - 1) * u + d / 2, u - d, u - d); }); x += (w + 1) * u; }
 }
 function draw() {
   fb = Array(W * H).fill(null); ground = solo = null;
   if (queue[0]) NOTE[queue[0].k](); else SLIDE[cur]();
   frame();
-  const dark = isNight() && !(queue[0] && LEVEL[queue[0].k] >= 3), framed = level() !== 'none' || offline();
-  const key = fb.join() + ground + solo + dark + framed; if (key === last) return; last = key;
+  const dark = isNight() && !(queue[0] && LEVEL[queue[0].k] >= 3), ring = framed();
+  const key = fb.join() + ground + solo + dark + ring; if (key === last) return; last = key;
   g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); if (dark) g.globalAlpha = .35;
-  if (ground) { const e = framed && !solo ? 2 * Z : 0; g.fillStyle = ground; g.fillRect(e, e, cv.width - 2 * e, cv.height - 2 * e); }
+  if (ground) { const e = ring && !solo ? 2 * Z : 0; g.fillStyle = ground; g.fillRect(e, e, cv.width - 2 * e, cv.height - 2 * e); }
   if (solo) word(solo[0], solo[1]);
   fb.forEach((c, i) => { if (c) { g.fillStyle = c; g.fillRect(i % W * Z + 1, (i / W | 0) * Z + 1, Z - 2, Z - 2); } });
 }
