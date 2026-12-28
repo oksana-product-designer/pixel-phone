@@ -30,3 +30,9 @@ test("with a frame, tails stay clear of its empty ring (row 25)", () => {
   for (const level of ["yellow", "red"]) assert.deepEqual(rows("ЙЇҐДЦЩ", { level }), span(16, 24));
 });
 test("scrolling text keeps its tails", () => assert.deepEqual(rows("ЩОДЕННИЙ ЦИКЛ ДЗВІНКІВ", null), span(17, 25)));
+test("no letter has a solid block in the middle", () => {
+  const solid = (m, w) => m.slice(1, 6).some((row, i) => [...Array(w - 1).keys()].some((b) => [0, 1, 2].every((r) => (m[1 + i + r] >> b & 3) === 3)));
+  const width = run("GW");
+  assert.deepEqual(Object.entries(run("F")).filter(([c, m]) => /\p{L}/u.test(c) && solid(m, width[c])).map(([c]) => c), []);
+});
+test("the longest reminder fits the top line", () => assert.ok(run("tw('90', 2) + 5 + tw('ХВ', 2)") <= 44));

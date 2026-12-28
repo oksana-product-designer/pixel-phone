@@ -6,7 +6,8 @@ const LEVEL = { alert: 4, clear: 3, light: 2, event: 1 };                     //
 const SHOW = { alert: 30, clear: 15, light: 15, event: 15 };                  // seconds per notification
 const NIGHT = [23, 7];                              // from, to: dimmed, only the clock and alerts
 const STALE = 120;                                  // seconds without alert data before "no connection"
-const C = { white: '#fff6e8', dim: '#a9a3b5', blue: '#5fa8ff', ice: '#9fe0ff', lamp: '#c39bff', low: '#ff7a45', gray: '#8d8896', blk: '#120b05',
+const OLD = 3600;                                   // seconds until Claude limits turn grey
+const C = { white: '#fff6e8', dim: '#a9a3b5', blue: '#5fa8ff', ice: '#9fe0ff', lamp: '#c39bff', low: '#ff7a45', claude: '#d97757', gray: '#8d8896', blk: '#120b05',
   yel: '#ffc800', red: '#f01818', alarm: '#c4000c', grn: '#0f7a38', violet: '#5b2fa8', navy: '#123f94', sun: '#ffd98a' };
 const DAY = ['НД', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'], MON = ['СІЧ', 'ЛЮТ', 'БЕР', 'КВІ', 'ТРА', 'ЧЕР', 'ЛИП', 'СЕР', 'ВЕР', 'ЖОВ', 'ЛИС', 'ГРУ'];
 
@@ -45,6 +46,7 @@ const pic = (rows, x, y, c) => rows.forEach((r, j) => [...r].forEach((b, i) => {
 const CLOUD = ['....####....', '..########..', '.##########.', '############', '############', '.##########.'];
 const SUN = ['.....##.....', '.#........#.', '....####....', '...######...', '...######...', '#..######..#', '#..######..#', '...######...', '...######...', '....####....', '.#........#.', '.....##.....'];
 const MOON = ['...####.', '..###...', '.###....', '.###....', '.###....', '.####...', '..######', '...####.'];
+const CLAUDE = ['..########..', '..#.####.#..', '..#.####.#..', '############', '..########..', '..#.#..#.#..'];
 function icon(k) {
   if (k === 'clear') return pic(SUN, 3, 3, C.sun);
   if (k === 'moon') return pic(MOON, 5, 4, C.dim);
@@ -61,10 +63,11 @@ const SLIDE = {
   light() { high(hm(local(data.light.at)), C.lamp); low(lightText(), C.white); },
   event() { high(hm(local(data.event.start)), C.blue); low(data.event.title || 'Без назви', C.white); },
   limits() {
-    const a = data.limits.five, b = data.limits.week, c = v => v <= 20 ? C.low : C.white;
-    if (!a && st % 6 >= 3 && data.limits.reset) high(hm(local(data.limits.reset)), C.low);
-    else { const t = a === 100 ? '100' : a + '%'; txt('5Г', 3, 9, C.dim, 1); txt(t, 45 - tw(t, 2), 2, c(a), 2); }
-    txt('7Д', 3, lowY(), C.dim, 1); txt(b + '%', 45 - tw(b + '%', 1), lowY(), c(b), 1);
+    const l = data.limits, a = l.five, b = l.week, old = stamp() - l.checkedAt > OLD * 1e3;
+    const c = v => old || v === null ? C.gray : v <= 20 ? C.low : C.white, pc = v => v === null ? '--' : v + '%';
+    if (a === 0 && st % 6 >= 3 && l.reset) high(hm(local(l.reset)), c(a));
+    else { const t = a === 100 ? '100' : pc(a); txt('5Г', 3, 9, C.dim, 1); txt(t, 45 - tw(t, 2), 2, c(a), 2); pic(CLAUDE, 2, 2, C.claude); }
+    txt('7Д', 3, lowY(), C.dim, 1); txt(pc(b), 45 - tw(pc(b), 1), lowY(), c(b), 1);
   }
 };
 const NOTE = {

@@ -2,6 +2,15 @@
   "name": "pixel-clock",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/*.test.mjs" },
-  "engines": { "node": ">=22.18" }
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "fast-xml-parser": "^5.12.2",
+    "ical.js": "^2.2.1"
+  }
 }
