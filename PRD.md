@@ -165,6 +165,7 @@ A tap closes the current notification, or opens full screen if there is none. A 
 - Interactive prototype with test data for every state: https://claude.ai/code/artifact/f7852f6a-8ce4-4265-8650-8ec0e30b1359
 - Production page and weather function, in the public repository https://github.com/oksana-product-designer/pixel-phone. Live on Netlify since 27 December 2026 with time, date and Vynnyky weather.
 - The live address opens without login; previews still require it. The address is left out because this file is public.
+- Next event from the personal (iCloud) and work (Google) calendars, connected on 28 December 2026.
 
 **Next**
 
@@ -172,8 +173,7 @@ A tap closes the current notification, or opens full screen if there is none. A 
 2. Turn off the Netlify badge.
 3. Connect alerts. Request the token from devs.alerts.in.ua early, because approval may take time.
 4. Connect power outages.
-5. Connect iCloud, then the work calendar.
-6. Connect Claude limits.
+5. Connect Claude limits.
 7. Test for a week, then decide on hardware.
 
 ## 9. Open questions

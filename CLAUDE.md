@@ -44,7 +44,7 @@ now, offset   server time, Kyiv offset in minutes (the phone's clock is not trus
 weather       {temp, icon: clear|moon|cloud|fog|rain|snow|storm, text}   connected
 alert         {level: none|yellow|red}                                   not connected
 light         {change: off|on, at}                                       not connected
-event         {title, start, reminders: [ms]}                            the earlier of iCloud and work. Built, null until a calendar is set up
+event         {title, start, reminders: [ms]}                            the earlier of iCloud and work. Connected
 limits        {five, week, reset, checkedAt}   remaining percent, 5-hour reset, time of last report. five or week is null when unknown   built, null until a helper reports
 ```
 
