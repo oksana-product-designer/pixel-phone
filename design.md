@@ -62,6 +62,7 @@ Contrast is measured against the background each colour sits on.
 - Power `#c39bff`, 9.5:1
 - Event `#5fa8ff`, 8.5:1
 - Low limit `#ff7a45`, 8.1:1
+- Claude icon `#d97757`, 6.7:1
 - Lost connection `#8d8896`, 6.1:1
 - Yellow frame `#ffc800`, 13.5:1
 - Red frame `#f01818`, 4.8:1
@@ -85,7 +86,7 @@ Rules:
 - **Weather**: icon on the left, temperature on the right of the top line. Bottom, current conditions or the next precipitation with its hour, for example СНІГ 21:00.
 - **Power**: top, time of the change in violet. Bottom, ВИМКНУТЬ or УВІМКНУТЬ.
 - **Event**: top, start time in blue. Bottom, title.
-- **Limits**: top, 5Г and the remaining percent. Bottom, 7Д and the remaining percent. At zero, the top line alternates every 3 s with the reset time. Numbers older than an hour use the lost connection grey, low ones included. An unknown number is `--` in the same grey.
+- **Limits**: top, 5Г and the remaining percent. Bottom, 7Д and the remaining percent. At zero, the top line alternates every 3 s with the reset time. Numbers older than an hour use the lost connection grey, low ones included. An unknown number is `--` in the same grey. The Claude icon (decided) sits above 5Г, 12 x 6 cells: a compact redraw of the 16 x 10 original, so the numbers keep their size. It never changes colour; a low limit is shown by the numbers turning from white to orange. The reset time takes the icon's place.
 
 ## 6. Notifications
 
