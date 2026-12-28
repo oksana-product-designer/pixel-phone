@@ -14,12 +14,13 @@ Desk clock on an old phone: a static page plus one Netlify function. Read `PRD.m
 2. Never publish `demo/`. Its test alert looks real.
 3. Secrets live only in Netlify environment variables. Never in code, the repository or chat.
 4. The page and `/api/state` are public for now, calendar included (owner's decision, 27 December 2026). Send the clock only what it displays: title, start and reminders. Never attendees, descriptions, locations or meeting links.
-5. Code in `public/` must run on Firefox 68 (Android 4.1): no `?.`, `??`, container queries, `aspect-ratio`, `dvh`, or libraries.
+5. Code in `public/` must run on Firefox 68 (Android 4.1): no `?.`, `??`, container queries, `aspect-ratio`, `dvh`, pointer events (use touch, mouse and click), or libraries. `test/firefox68.test.mjs` checks part of this.
 6. One typeface. Red and yellow are for alerts only.
 
 ## Structure
 
 - `public/index.html`, `font.js`, `clock.js`: the page, the glyphs, the logic and drawing
+- `public/manifest.webmanifest` and icons: let the home screen shortcut open the clock full screen
 - `netlify/functions/state.mts`: `GET /api/state`, the only endpoint the clock calls
 - `netlify/lib/`: one file per data source. Only `weather.mts` exists
 - `test/`: Node tests
@@ -79,7 +80,7 @@ Described in `PRD.md` but missing from the code:
 
 - Repository: https://github.com/oksana-product-designer/pixel-phone, not connected to the Netlify site yet. The first version was uploaded directly on 27 December 2026. Never write the site address in this repository: the owner does not want to share it. The repository is public (owner's decision): never commit keys, passwords, calendar data or real event titles.
 - The live address is public, approved by the owner on 27 December 2026. Preview deploys still require Netlify login.
-- Netlify's free plan injects a badge in the bottom right corner. It is part of the plan, so do not hide it in code.
+- Netlify injects a badge in the bottom right corner. The owner turns it off in Netlify: Project configuration, General, Powered by Netlify badge. Do not hide it in code.
 
 ## Before calling a change done
 

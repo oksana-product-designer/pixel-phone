@@ -137,16 +137,29 @@ function tick() {
   draw();
 }
 
-// ---- Touch: tap closes a notification (or opens full screen), swipe changes the slide
+// ---- Touch: tap closes a notification (or opens full screen), swipe changes the slide.
+// Firefox for Android has pointer events only since version 79, so this uses touch, mouse and click.
 let p0 = null, lock = null;
 function wake() { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }, () => {}); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-document.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; });
-document.addEventListener('pointerup', e => {
-  if (!p0) return; const x = e.clientX - p0[0], y = e.clientY - p0[1], m = Math.abs(x) > Math.abs(y) ? x : y; p0 = null;
-  if (Math.abs(m) > 40) { if (!queue[0]) next(m < 0 ? 1 : -1); return; }
+function swiped(p) {                                 // true if the finger or mouse moved far enough
+  if (!p0) return false; const x = p.clientX - p0[0], y = p.clientY - p0[1], m = Math.abs(x) > Math.abs(y) ? x : y; p0 = null;
+  if (Math.abs(m) <= 40) return false;
+  if (!queue[0]) next(m < 0 ? 1 : -1); return true;
+}
+function fullScreen() {
+  const el = document.documentElement, ask = el.requestFullscreen || el.mozRequestFullScreen;
+  if (!ask || document.fullscreenElement || document.mozFullScreenElement) return;
+  const turn = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
+  const f = ask.call(el); if (f) f.then(turn, () => {});
+}
+document.addEventListener('touchstart', e => { p0 = [e.touches[0].clientX, e.touches[0].clientY]; });
+document.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+document.addEventListener('touchend', e => { if (swiped(e.changedTouches[0])) e.preventDefault(); }, { passive: false });
+document.addEventListener('mousedown', e => { p0 = [e.clientX, e.clientY]; });
+document.addEventListener('click', e => {
+  if (swiped(e)) return;
   if (queue[0]) { queue.shift(); st = 0; return; }
-  wake(); const el = document.documentElement;
-  if (!document.fullscreenElement && el.requestFullscreen) { const f = el.requestFullscreen(); if (f) f.then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }, () => {}); }
+  wake(); fullScreen();
 });
 wake(); load(); setInterval(tick, 66); tick();

@@ -46,8 +46,8 @@ The idea came from a Threads post about a customised Ulanzi TC002 LED clock. The
 
 ## 4. Device
 
-- Candidate phone: Sony Xperia P, 960 x 540 screen, Android 4.1.2. The owner asked whether it fits; it has not been tested.
-- Browser: Firefox 68.11, installed from Mozilla's archive. Firefox 68 supports Android 4.1; the clock has not been tested on this phone.
+- Phone: Sony Xperia P, 960 x 540 screen, Android 4.1.2. Tested on 28 December 2026: the page opens and shows the time and date correctly.
+- Browser: Firefox 68.11, installed from Mozilla's archive.
 - Opera Mini is already installed, but it is not suitable for the clock: in its data-saving mode Opera's servers run the page and pause scripts about 5 seconds after loading, so the time would freeze. It can be used to download Firefox.
 - The battery is old and cannot be removed. Do not leave the phone charging unattended, and stop using it if it heats up or swells.
 - Do not sign in to mail or Google on this phone. The server reads private sources; the phone only displays the result.
@@ -137,7 +137,7 @@ If alert data is older than 2 minutes, the frame turns grey and dashed, only the
 
 ### Touch (default)
 
-A tap closes the current notification, or opens full screen if there is none. A swipe changes the slide.
+A tap closes the current notification, or opens full screen if there is none. A swipe changes the slide. A shortcut on the home screen opens the clock in full screen without a tap.
 
 ## 6. Safety and privacy requirements
 
@@ -167,7 +167,7 @@ A tap closes the current notification, or opens full screen if there is none. A 
 **Next**
 
 1. Connect the repository to the Netlify site, so that changes publish by themselves.
-2. Open the clock on the Sony phone in Firefox 68.11.
+2. Confirm full screen on the Sony phone and turn off the Netlify badge.
 3. Connect alerts. Request the token from devs.alerts.in.ua early, because approval may take time.
 4. Connect power outages.
 5. Connect iCloud, then the work calendar.
@@ -176,4 +176,4 @@ A tap closes the current notification, or opens full screen if there is none. A 
 
 ## 9. Open questions
 
-1. Netlify's free plan adds a "Powered by Netlify" badge that covers the end of the date line. Accept it, upgrade the plan, or move to another host?
+None at the moment.
